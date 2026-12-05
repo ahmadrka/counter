@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { IconBrandFigma, IconExternalLink, IconRestore, IconWorld } from '@tabler/icons-vue'
 import IconBrandGithub from './icons/IconBrandGithub.vue'
-import { ref, watchEffect } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watchEffect, watch, computed, nextTick } from 'vue'
 import { hexModification } from './helper/colorConverter.ts'
+import { AnimatePresence, motion, type PanInfo } from 'motion-v'
 
-defineProps<{ menuOpen: boolean }>()
+const props = defineProps<{ menuOpen: boolean }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
 
 const value = ref({
   displayColor: '',
@@ -22,11 +24,79 @@ watchEffect(() => {
 
   localStorage.setItem('value', JSON.stringify(value.value))
 })
+
+const isMobile = ref(false)
+const updateIsMobile = () => {
+  isMobile.value = window.innerWidth <= 768
+}
+
+onMounted(() => {
+  updateIsMobile()
+  window.addEventListener('resize', updateIsMobile)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateIsMobile)
+})
+
+const sheetTransition = {
+  type: 'tween' as const,
+  duration: 0.28,
+  ease: [0.22, 1, 0.36, 1] as const,
+}
+
+const snapTick = ref(0)
+const currentY = ref(0)
+
+watch(
+  () => props.menuOpen,
+  (open) => {
+    if (open) {
+      currentY.value = 0
+      snapTick.value = 0
+    }
+  },
+)
+
+const animateState = computed(() => {
+  if (isMobile.value) {
+    // snapTick ikut dilibatkan agar perubahan state tetap terdeteksi saat snap balik ke 0
+    return { y: currentY.value, x: 0, _snap: snapTick.value }
+  }
+  return { x: 0, y: 0 }
+})
+
+async function handleDragEnd(_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+  if (!isMobile.value) return
+
+  const shouldClose = info.offset.y > 120 || (info.offset.y > 40 && info.velocity.y > 500)
+  if (shouldClose) {
+    emit('close')
+    return
+  }
+
+  // Snap kembali ke posisi awal (y: 0) tanpa spring
+  currentY.value = info.offset.y
+  await nextTick()
+  currentY.value = 0
+  snapTick.value += 1
+}
 </script>
 
 <template>
-  <Transition name="menu-transition">
-    <div v-if="menuOpen" class="menu">
+  <AnimatePresence>
+    <motion.div
+      v-if="menuOpen"
+      class="menu"
+      :initial="isMobile ? { y: '100%' } : { x: '100%' }"
+      :animate="animateState"
+      :exit="isMobile ? { y: '100%' } : { x: '100%' }"
+      :transition="sheetTransition"
+      :drag="isMobile ? 'y' : false"
+      :drag-constraints="{ top: 0 }"
+      :drag-elastic="0"
+      @dragEnd="handleDragEnd"
+    >
       <div class="content">
         <div class="handle"></div>
         <span class="title">Digital Tally Counter</span>
@@ -102,9 +172,8 @@ watchEffect(() => {
               <IconExternalLink class="icon" />
             </a>
           </li>
-        </menu>
-      </div></div
-  ></Transition>
+        </menu></div></motion.div
+  ></AnimatePresence>
 </template>
 
 <style scoped>
@@ -120,7 +189,8 @@ watchEffect(() => {
   align-items: center;
   color: var(--menu-primary);
   font-family: var(--font-primary);
-  transform: translateX(0);
+  /* transform: translateX(0); */
+  touch-action: none;
 
   .content {
     flex-shrink: 0;
@@ -233,7 +303,7 @@ watchEffect(() => {
   height: 2.4rem;
 }
 
-.menu-transition-enter-active {
+/* .menu-transition-enter-active {
   transition: transform 0.5s ease-out;
 }
 
@@ -244,7 +314,7 @@ watchEffect(() => {
 .menu-transition-enter-from,
 .menu-transition-leave-to {
   transform: translateX(100%);
-}
+} */
 
 @media (max-width: 768px) {
   .menu {
