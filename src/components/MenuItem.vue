@@ -189,8 +189,7 @@ async function handleDragEnd(_event: MouseEvent | TouchEvent | PointerEvent, inf
   align-items: center;
   color: var(--menu-primary);
   font-family: var(--font-primary);
-  /* transform: translateX(0); */
-  touch-action: none;
+  transform: translateX(0);
 
   .content {
     flex-shrink: 0;
@@ -309,7 +308,7 @@ async function handleDragEnd(_event: MouseEvent | TouchEvent | PointerEvent, inf
 
 .menu-transition-leave-active {
   transition: transform 0.5s ease-in;
-}
+  }
 
 .menu-transition-enter-from,
 .menu-transition-leave-to {
@@ -331,7 +330,8 @@ async function handleDragEnd(_event: MouseEvent | TouchEvent | PointerEvent, inf
     align-items: center;
     color: var(--menu-primary);
     font-family: var(--font-primary);
-    transform: translateY(0);
+    /* transform: translateY(0); */
+    touch-action: none;
 
     .content {
       width: 100%;
